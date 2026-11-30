@@ -185,8 +185,8 @@
   margin-top: auto;
 }
 
-.ws-topbar {
-  min-height: 68px;
+.ws-shell {
+  --ws-topbar-height: 68px;
 }
 
 .ws-crumbs {

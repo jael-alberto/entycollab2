@@ -1583,8 +1583,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 /* ====== SIDEBAR ====== */
 .people-sidebar {
   position: sticky;
-  top: 1rem;
-  max-height: calc(100vh - 2rem);
+  top: calc(var(--ws-topbar-height, 0px) + 1rem);
+  align-self: start;
+  max-height: calc(100dvh - var(--ws-topbar-height, 0px) - 2rem);
   overflow-y: auto;
   background-color: var(--color-surface-raised);
   border: 1px solid var(--color-border);
@@ -7833,7 +7834,7 @@ button[aria-busy="true"] {
 /* ==========================================================================
    WORKSPACE SHELL â€” sidebar izquierda + topbar (estilo captura).
    ========================================================================== */
-.ws-shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100dvh; background: var(--color-bg); color: var(--color-text-main); font-family: var(--font-primary); }
+.ws-shell { --ws-topbar-height: 72px; display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100dvh; background: var(--color-bg); color: var(--color-text-main); font-family: var(--font-primary); }
 
 .ws-sidebar { position: sticky; top: 0; height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 22px 16px; background: var(--color-surface); border-right: 1px solid var(--color-border); }
 .ws-sidebar::-webkit-scrollbar { width: 8px; }
@@ -7893,7 +7894,7 @@ button[aria-busy="true"] {
 .ws-foot-avatar { display: grid; place-items:center; width: 28px; height: 28px; border-radius: 50%; font: 800 11px var(--font-mono); }
 
 .ws-main { display: flex; flex-direction: column; min-width: 0; }
-.ws-topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 72px; padding: 0 26px; background: var(--color-bg-translucent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--color-border); }
+.ws-topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: var(--ws-topbar-height); padding: 0 26px; background: var(--color-bg-translucent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--color-border); }
 .ws-crumbs { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-text-muted); }
 .ws-crumbs b { color: var(--color-text-main); font-weight: 700; }
 .ws-menu-btn { display: none; place-items:center; flex: none; width: 38px; height: 38px; border: 1px solid var(--color-border); border-radius: 9px; background: transparent; color: var(--color-text-main); cursor: pointer; }
