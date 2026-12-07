@@ -50,9 +50,8 @@ function ScrollToTop() {
   return null;
 }
 
-// Registro temporalmente apagado: la ruta /register sigue existiendo y el
-// componente Register sigue intacto, pero mientras haya URL de formulario se
-// redirige a él. Basta con vaciar REGISTRATION_FORM_URL para reactivarlo.
+// Si se configura una URL de formulario, /register redirige allí; sin ella,
+// esta ruta muestra el registro interno.
 function RegisterGate({ children }) {
   const { t } = useApp();
   useEffect(() => {
