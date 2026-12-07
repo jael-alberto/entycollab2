@@ -2,16 +2,16 @@
 // Tokens de Supabase Auth usados para autenticar las peticiones al backend.
 
 const AUTH_TOKEN_KEY = 'auth_token';
-const REFRESH_TOKEN_KEY = 'refresh_token';
+let refreshTokenMemory = null;
 
 export function setAuthTokens(accessToken, refreshToken) {
   if (accessToken) localStorage.setItem(AUTH_TOKEN_KEY, accessToken);
-  if (refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+  if (refreshToken) refreshTokenMemory = refreshToken;
 }
 
 export function clearAuthTokens() {
   localStorage.removeItem(AUTH_TOKEN_KEY);
-  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  refreshTokenMemory = null;
 }
 
 export function getAuthToken() {
@@ -19,7 +19,7 @@ export function getAuthToken() {
 }
 
 export function getRefreshToken() {
-  return localStorage.getItem(REFRESH_TOKEN_KEY);
+  return refreshTokenMemory;
 }
 
 export function hasAuthToken() {
