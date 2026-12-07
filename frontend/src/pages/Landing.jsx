@@ -167,7 +167,7 @@ export default function Landing() {
         <a href="#como-funciona" onClick={() => setMenuOpen(false)}>Cómo funciona</a>
         <a href="#comunidad" onClick={() => setMenuOpen(false)}>Comunidad</a>
         <div className="tcl-mobile-auth">
-          <Link to="/login" onClick={() => setMenuOpen(false)}>Iniciar sesión</Link>
+          {/* <Link to="/login" onClick={() => setMenuOpen(false)}>Iniciar sesión</Link> */}
           <RegisterLink className="is-primary tcl-mobile-register" onClick={() => setMenuOpen(false)}>Crear cuenta</RegisterLink>
         </div>
       </nav>
@@ -182,7 +182,7 @@ export default function Landing() {
         >
           <Icon name={theme ? 'sun' : 'moon'} size={17} />
         </button>
-        <Link to="/login" className="tcl-login">Iniciar sesión</Link>
+        {/* <Link to="/login" className="tcl-login">Iniciar sesión</Link> */}
         <RegisterLink className="tcl-btn tcl-btn-primary tcl-nav-cta">Crear cuenta <Icon name="arrow-up-right" size={15} /></RegisterLink>
         <button
           type="button"
@@ -333,7 +333,7 @@ export default function Landing() {
             <p>Trae tu talento. Encuentra a tu equipo. Construyan algo suyo.</p>
             <div className="tcl-cta-btns">
               <Link to={destination} className="tcl-btn tcl-btn-light">Crear cuenta <Icon name="arrow-up-right" size={16} /></Link>
-              <Link to="/login" className="tcl-ghost tcl-ghost-dark">Ya tengo una cuenta <Icon name="arrow-right" size={16} /></Link>
+              {/* <Link to="/login" className="tcl-ghost tcl-ghost-dark">Ya tengo una cuenta <Icon name="arrow-right" size={16} /></Link> */}
             </div>
           </div>
         </div>
