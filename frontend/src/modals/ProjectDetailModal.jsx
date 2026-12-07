@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useModals } from '../context/ModalManager.jsx';
-import { Modal, StatusPill, ProjectBanner, Stars, SkillTags } from '../components/common.jsx';
+import { Icon, Modal, ProjectBanner, SkillTags, Stars, StatusPill } from '../components/common.jsx';
 import { formatDeadline } from '../components/ProjectCard.jsx';
 import PeekRating from '../components/PeekRating.jsx';
 import {
@@ -35,18 +35,19 @@ export default function ProjectDetailModal() {
   const slotsFull = accepted.length >= project.slots;
   const ownerRating = owner ? getUserAvgRating(owner.id, ratings) : 0;
 
-  const onStatusChange = (newStatus) => {
-    const res = changeProjectStatus(project.id, newStatus);
+  const onStatusChange = async (newStatus) => {
+    const res = await changeProjectStatus(project.id, newStatus);
     if (res === 'noParticipants') {
       showToast(t('toast.noParticipants'), 'error');
       return;
     }
+    if (!res || typeof res === 'string') return;
     showToast(t('toast.projectUpdated', { status: t(statusLabelKey(newStatus)) }), 'success');
     closeDetail();
   };
 
-  const onApplication = (appId, newStatus) => {
-    const name = handleApplication(appId, newStatus, project.id, rolesByApplication[appId] || 'Colaborador');
+  const onApplication = async (appId, newStatus) => {
+    const name = await handleApplication(appId, newStatus, project.id, rolesByApplication[appId] || 'Colaborador');
     if (name === 'slotsFull') {
       showToast(t('invite.slotsFull'), 'error');
       return;
@@ -81,7 +82,7 @@ export default function ProjectDetailModal() {
   } else if (isOwner && project.status === 'completed') {
     ownerActions = (
       <div style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <button className="btn btn-warning btn-sm" onClick={() => openRate(project.id)}>{t('detail.rateParticipants')}</button>
+        <button className="btn btn-warning btn-sm" onClick={() => openRate(project.id)}><Icon name="star" size={14} />{t('detail.rateParticipants')}</button>
       </div>
     );
   }
@@ -121,6 +122,9 @@ export default function ProjectDetailModal() {
                   {applicant.skills.map(s => escapeHTML(s)).join(', ')}
                   {rating > 0 && <> · <Stars rating={rating} /></>}
                 </span>
+                {(a.pitch || a.message) && (
+                  <p className="applicant-pitch">{escapeHTML(a.pitch || a.message)}</p>
+                )}
               </div>
               <div className="applicant-actions">
                 {a.status === 'pending' ? (
@@ -236,7 +240,7 @@ export default function ProjectDetailModal() {
               <div className="steam-fact">
                 <dt>{t('detail.minRatingTitle')}</dt>
                 <dd>
-                  <span className="min-rating-stars">{'★'.repeat(project.minRating || 1)}{'☆'.repeat(5 - (project.minRating || 1))}</span>
+                  <span className="min-rating-stars"><Stars rating={project.minRating || 1} showValue={false} size={12} /></span>
                 </dd>
               </div>
               <div className="steam-fact">

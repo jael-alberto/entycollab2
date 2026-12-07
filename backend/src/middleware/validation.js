@@ -44,6 +44,11 @@ const usernameParams = z.object({ params: z.object({ username: z.string().min(3)
 const optionalUrl = z.union([z.string().url(), z.literal('')]).optional().nullable();
 const queryBoolean = z.enum(['true', 'false']).transform(v => v === 'true');
 
+// Juegos favoritos por tipo/género: como máximo 2 nombres por categoría.
+const favoriteGames = z.record(
+  z.array(z.string().trim().min(1).max(80)).max(2)
+).refine(value => Object.keys(value).length <= 50).optional();
+
 export const schemas = {
   // Auth
   register: z.object({
@@ -53,7 +58,14 @@ export const schemas = {
       email: z.string().trim().email().transform(v => v.toLowerCase()),
       password: z.string().min(6).max(100),
       bio: z.string().max(500).optional(),
-      skills: z.array(z.string()).max(50).optional()
+      skills: z.array(z.string()).max(50).optional(),
+      categories: z.array(z.string()).max(50).optional(),
+      gameTypes: z.array(z.string()).max(50).optional(),
+      languages: z.array(z.string()).max(50).optional(),
+      favoriteGenres: z.array(z.string()).max(50).optional(),
+      favoriteGames,
+      disciplines: z.array(z.string()).max(50).optional(),
+      available: z.boolean().optional()
     })
   }),
 
@@ -70,12 +82,36 @@ export const schemas = {
     })
   }),
 
+  updatePassword: z.object({
+    body: z.object({
+      password: z.string().min(6).max(100)
+    })
+  }),
+
+  ensureProfile: z.object({
+    body: z.object({
+      name: z.string().trim().min(1).max(100).optional(),
+      username: z.string().trim().min(3).max(30).regex(/^[a-zA-Z0-9_-]+$/).transform(v => v.toLowerCase()).optional(),
+      avatar: z.string().max(2_000_000).optional().nullable(),
+      bio: z.union([z.string(), z.object({ es: z.string(), en: z.string() })]).optional(),
+      skills: z.array(z.string()).max(50).optional(),
+      categories: z.array(z.string()).max(50).optional(),
+      gameTypes: z.array(z.string()).max(50).optional(),
+      languages: z.array(z.string()).max(50).optional(),
+      favoriteGenres: z.array(z.string()).max(50).optional(),
+      favoriteGames,
+      disciplines: z.array(z.string()).max(50).optional(),
+      available: z.boolean().optional()
+    })
+  }),
+
   // Perfil
   updateProfile: z.object({
     body: z.object({
       name: z.string().trim().min(1).max(100).optional(),
       username: z.string().trim().min(3).max(30).regex(/^[a-zA-Z0-9_-]+$/).transform(v => v.toLowerCase()).optional(),
       email: z.string().trim().email().transform(v => v.toLowerCase()).optional(),
+      avatar: z.string().max(2_000_000).optional().nullable(),
       bio: z.union([z.string(), z.object({ es: z.string(), en: z.string() })]).optional(),
       skills: z.array(z.string()).max(50).optional(),
       categories: z.array(z.string()).max(50).optional(),
@@ -85,7 +121,9 @@ export const schemas = {
       gameTypes: z.array(z.string()).max(50).optional(),
       languages: z.array(z.string()).max(50).optional(),
       favoriteGenres: z.array(z.string()).max(50).optional(),
+      favoriteGames,
       disciplines: z.array(z.string()).max(50).optional(),
+      available: z.boolean().optional(),
       featuredProjectIds: z.array(uuid).max(5).optional()
     }),
     params: z.object({ id: uuid })
@@ -119,7 +157,6 @@ export const schemas = {
       search: z.string().max(100).optional(),
       gameTypes: z.string().optional(),
       languages: z.string().optional(),
-      favoriteGenres: z.string().optional(),
       disciplines: z.string().optional(),
       completed: z.string().optional(),
       rating: z.string().optional(),
@@ -145,7 +182,8 @@ export const schemas = {
       repo: optionalUrl,
       image: optionalUrl,
       roles: z.array(z.string()).max(50).optional(),
-      groupId: uuid.optional().nullable()
+      groupId: uuid.optional().nullable(),
+      isFeatured: z.boolean().optional()
     })
   }),
 
@@ -161,7 +199,8 @@ export const schemas = {
       repo: optionalUrl,
       image: optionalUrl,
       roles: z.array(z.string()).max(50).optional(),
-      groupId: uuid.optional().nullable()
+      groupId: uuid.optional().nullable(),
+      isFeatured: z.boolean().optional()
     }),
     params: z.object({ id: uuid })
   }),
@@ -183,7 +222,7 @@ export const schemas = {
       search: z.string().max(100).optional(),
       sortBy: z.enum(['created_at', 'title', 'status', 'category']).default('created_at'),
       sortOrder: z.enum(['asc', 'desc']).default('desc'),
-      globalOnly: queryBoolean.default(false)
+      globalOnly: queryBoolean.default('false')
     })
   }),
 
@@ -246,7 +285,7 @@ export const schemas = {
     body: z.object({
       name: z.string().trim().min(1).max(100),
       description: z.string().max(2000).optional(),
-      isPrivate: z.boolean().default(true)
+      isPrivate: z.boolean().default(false)
     })
   }),
 

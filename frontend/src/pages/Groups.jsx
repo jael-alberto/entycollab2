@@ -7,7 +7,6 @@ import { EmptyState, Avatar, GroupAvatar, Icon, Modal } from '../components/comm
 import ProjectCard from '../components/ProjectCard.jsx';
 import GroupPeopleInGroup from '../components/GroupPeopleInGroup.jsx';
 import { l10nValue } from '../lib/i18n.js';
-import { getGroups, saveGroups } from '../lib/store.js';
 
 function memberFor(group, userId) {
   return group.members?.find(m => m.userId === userId) || null;
@@ -19,18 +18,28 @@ export default function Groups() {
 }
 
 function GroupsDirectory() {
-  const { user, users, groups, requestToJoinGroup, createGroup, selectGroup } = useApp();
+  const { user, users, groups, projects, requestToJoinGroup, createGroup, selectGroup } = useApp();
   const { showToast } = useToast();
   const navigate = useNavigate();
-  const [creating, setCreating] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [selectedGroupModal, setSelectedGroupModal] = useState(null);
 
-  const submit = (e) => {
+  // El boton "+" de la barra lateral abre este modal via ?new=1.
+  const creating = searchParams.get('new') === '1';
+  const openCreate = () => setSearchParams({ new: '1' });
+  const closeCreate = () => {
+    setSearchParams({});
+    setName('');
+    setDescription('');
+  };
+
+  const submit = async (e) => {
     e.preventDefault();
     if (!name.trim()) return;
-    const group = createGroup({ name, description });
+    const group = await createGroup({ name, description });
+    if (!group) return;
+    closeCreate();
     showToast('Grupo creado con éxito', 'success');
     navigate(`/grupos/${group.id}`);
   };
@@ -42,57 +51,34 @@ function GroupsDirectory() {
     }
   };
 
-  const handleRequest = (groupId) => {
-    const res = requestToJoinGroup(groupId);
+  const handleRequest = async (groupId) => {
+    const res = await requestToJoinGroup(groupId);
     if (res === 'pending') {
       showToast('Ya tienes una solicitud pendiente para este grupo', 'info');
     } else if (res === 'member') {
       showToast('Ya eres miembro de este grupo', 'info');
-    } else {
+    } else if (res === 'ok') {
       showToast('Solicitud enviada al administrador', 'success');
+    } else {
+      showToast('No se pudo enviar la solicitud', 'error');
     }
   };
 
-  return (
-    <div className="section-block groups-page">
-      <div className="section-header-row">
-        <div>
-          <h2 className="section-title">Grupos</h2>
-          <p className="groups-intro">Espacios privados para que equipos organicen sus proyectos y miembros.</p>
-        </div>
-        <button className="btn btn-primary" onClick={() => setCreating(v => !v)}>
-          {creating ? 'Cancelar' : 'Crear grupo'}
-        </button>
-      </div>
+  const projectCount = groupId => projects.filter(p => p.groupId === groupId).length;
 
-      {creating && (
-        <form className="group-create-form" onSubmit={submit}>
-          <div className="form-group">
-            <label htmlFor="group-name">Nombre del grupo</label>
-            <input
-              id="group-name"
-              required
-              maxLength="70"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="Ej. Estudio Indie, Equipo de Producto..."
-            />
-          </div>
-          <div className="form-group">
-            <label htmlFor="group-description">Descripción</label>
-            <textarea
-              id="group-description"
-              required
-              maxLength="260"
-              rows="3"
-              value={description}
-              onChange={e => setDescription(e.target.value)}
-              placeholder="Qué proyectos desarrollan o cuál es el propósito de este equipo"
-            />
-          </div>
-          <button className="btn btn-primary" type="submit">Crear y acceder</button>
-        </form>
-      )}
+  return (
+    <div className="groups-page">
+      <header className="groups-hero">
+        <div className="groups-hero-copy">
+          <p className="groups-eyebrow">ESPACIOS PARA CREAR JUNTOS</p>
+          <h1 className="groups-title">Un equipo. Un espacio. Muchas ideas.</h1>
+          <p className="groups-lead">Organiza tus comunidades y reúne proyectos y personas en un solo lugar.</p>
+        </div>
+        <button type="button" className="btn btn-primary groups-hero-action" onClick={openCreate}>
+          <Icon name="plus" size={16} />
+          Crear grupo
+        </button>
+      </header>
 
       {groups.length === 0 ? (
         <EmptyState icon="users" title="Aún no hay grupos" sub="Crea el primero para empezar a colaborar con tu equipo." />
@@ -101,176 +87,113 @@ function GroupsDirectory() {
           {groups.map(group => {
             const membership = memberFor(group, user.id);
             const pending = group.requests?.some(r => r.userId === user.id && r.status === 'pending');
+            const members = (group.members || [])
+              .map(m => users.find(u => u.id === m.userId))
+              .filter(Boolean)
+              .slice(0, 4);
             return (
               <article className="group-card" key={group.id}>
-                <div className="group-card-header">
-                  <div className="group-card-icon" aria-hidden="true"><Icon name="users" size={22} /></div>
-                  {membership && (
-                    <span className="group-role-badge-small">
-                      {membership.role === 'owner' ? '👑 Creador' : membership.role === 'admin' ? '🛡️ Admin' : '👤 Miembro'}
-                    </span>
+                {/* Antes: una banda decorativa de 108px con el rotulo en
+                    ingles "BUILD SOMETHING TOGETHER" a 9px que no aportaba
+                    informacion. Ahora el avatar y el nombre abren la tarjeta
+                    y los numeros van en chips. */}
+                <div className="group-card-body">
+                  <div className="group-card-head">
+                    <GroupAvatar group={group} size="lg" />
+                    <div className="group-card-id">
+                      <h3 className="group-card-title">{group.name}</h3>
+                      <div className="group-card-meta">
+                        <span className="meta-chip">
+                          <Icon name="users" size={13} /> {group.members?.length || 0}
+                        </span>
+                        <span className="meta-chip">
+                          <Icon name="folder" size={13} /> {projectCount(group.id)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="group-card-desc">{group.description}</p>
+
+                  {members.length > 0 && (
+                    <div className="group-card-avatars">
+                      {members.map(m => (
+                        <Avatar key={m.id} user={m} cls="group-avatar" />
+                      ))}
+                    </div>
+                  )}
+
+                  {membership ? (
+                    <button type="button" className="btn btn-outline btn-block" onClick={() => open(group)}>
+                      Abrir espacio <span aria-hidden="true">↗</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-block"
+                      disabled={pending}
+                      onClick={() => handleRequest(group.id)}
+                    >
+                      {pending ? 'Solicitud enviada' : 'Solicitar acceso'}
+                    </button>
                   )}
                 </div>
-
-                <div className="group-card-content">
-                  <h3 className="group-card-title">{group.name}</h3>
-                  <p className="group-card-desc-preview">
-                    {group.description || 'Sin descripción detallada.'}
-                  </p>
-                  <button
-                    type="button"
-                    className="btn-group-view-desc"
-                    onClick={() => setSelectedGroupModal(group)}
-                  >
-                    📄 Ver descripción
-                  </button>
-                </div>
-
-                <div className="group-card-meta">
-                  <span>{group.members?.length || 0} miembros</span>
-                  <span>{membership ? (membership.role === 'owner' ? 'Creador' : membership.role === 'admin' ? 'Administrador' : 'Miembro') : 'Grupo privado'}</span>
-                </div>
-
-                {membership ? (
-                  <button className="btn btn-primary btn-sm" onClick={() => open(group)}>
-                    Entrar al grupo
-                  </button>
-                ) : (
-                  <button
-                    className="btn btn-ghost btn-sm"
-                    disabled={pending}
-                    onClick={() => handleRequest(group.id)}
-                  >
-                    {pending ? 'Solicitud enviada' : 'Solicitar acceso'}
-                  </button>
-                )}
               </article>
             );
           })}
         </div>
       )}
 
-      {/* Modal de Detalle / Descripción del Grupo estilo tarjeta de proyecto */}
-      {selectedGroupModal && (
-        <GroupDescriptionModal
-          group={selectedGroupModal}
-          users={users}
-          currentUser={user}
-          onClose={() => setSelectedGroupModal(null)}
-          onOpen={open}
-          onRequest={handleRequest}
-        />
-      )}
-    </div>
-  );
-}
-
-function GroupDescriptionModal({ group, users, currentUser, onClose, onOpen, onRequest }) {
-  const membership = memberFor(group, currentUser?.id);
-  const pending = group.requests?.some(r => r.userId === currentUser?.id && r.status === 'pending');
-  const owner = users.find(u => u.id === group.ownerId) || (group.members?.[0] ? users.find(u => u.id === group.members[0].userId) : null);
-
-  return (
-    <div
-      className="modal-overlay"
-      style={{ display: 'flex', zIndex: 1100 }}
-      onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div className="modal-card modal-large group-modal-dialog">
-        <button
-          type="button"
-          className="modal-close"
-          onClick={onClose}
-          aria-label="Cerrar ventana"
-        >
-          &times;
+      <section className="groups-discover">
+        <span className="groups-discover-icon" aria-hidden="true"><Icon name="compass" size={22} /></span>
+        <div className="groups-discover-copy">
+          <h3>Descubre una nueva comunidad</h3>
+          <p>Game Jam LATAM · Un espacio para prototipar, aprender y compartir.</p>
+        </div>
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => showToast('Solicitud enviada', 'success')}>
+          Solicitar acceso <span aria-hidden="true">+</span>
         </button>
+      </section>
 
-        {/* Banner Superior Destacado */}
-        <div className="group-modal-banner">
-          <div className="group-modal-banner-icon">👥</div>
-          <span className="group-modal-banner-badge">ESPACIO DE EQUIPO</span>
-        </div>
-
-        {/* Encabezado del Grupo */}
-        <div className="group-modal-header">
-          <div className="group-modal-title-row">
-            <h2 className="group-modal-title">{group.name}</h2>
-            <span className={`group-modal-status-badge ${membership ? 'status-joined' : 'status-private'}`}>
-              {membership ? 'MIEMBRO' : 'GRUPO PRIVADO'}
-            </span>
-          </div>
-
-          <div className="group-modal-meta-bar">
-            <span><strong>Creado por:</strong> {owner?.name || 'Administrador'}</span>
-            <span><strong>Miembros:</strong> {group.members?.length || 1}</span>
-            <span><strong>Fecha:</strong> {group.createdAt ? new Date(group.createdAt).toLocaleDateString() : 'Reciente'}</span>
-            <span><strong>Rol:</strong> {membership ? (membership.role === 'owner' ? '👑 Creador' : membership.role === 'admin' ? '🛡️ Administrador' : '👤 Miembro') : 'Visitante'}</span>
-          </div>
-        </div>
-
-        {/* Sección Descripción */}
-        <div className="group-modal-section">
-          <h4 className="group-modal-section-heading">DESCRIPCIÓN</h4>
-          <div className="group-modal-description-box">
-            <p>{group.description || 'Este grupo no ha proporcionado una descripción detallada todavía.'}</p>
-          </div>
-        </div>
-
-        {/* Sección Miembros */}
-        {group.members && group.members.length > 0 && (
-          <div className="group-modal-section">
-            <h4 className="group-modal-section-heading">MIEMBROS ({group.members.length})</h4>
-            <div className="group-modal-members-grid">
-              {group.members.map(m => {
-                const memberUser = users.find(u => u.id === m.userId);
-                return (
-                  <div className="group-modal-member-item" key={m.userId}>
-                    <Avatar user={memberUser} />
-                    <div className="group-modal-member-details">
-                      <span className="group-modal-member-name">{memberUser?.name || 'Usuario'}</span>
-                      <small className="group-modal-member-role">
-                        {m.role === 'owner' ? '👑 Creador' : m.role === 'admin' ? '🛡️ Admin' : '👤 Miembro'}
-                      </small>
-                    </div>
-                  </div>
-                );
-              })}
+      {creating && (
+        <Modal open onClose={closeCreate} title="Crea un espacio para tu equipo" subtitle="Interfaz de demostración. Las acciones no se envían a ningún servidor.">
+          <form className="group-create-form" onSubmit={submit}>
+            <div className="form-group">
+              <label htmlFor="group-name">Nombre del grupo</label>
+              <input
+                id="group-name"
+                required
+                maxLength="70"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                placeholder="El nombre de tu comunidad"
+              />
             </div>
-          </div>
-        )}
-
-        {/* Acciones del Modal */}
-        <div className="group-modal-actions">
-          {membership ? (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                onClose();
-                onOpen(group);
-              }}
-            >
-              Entrar al grupo →
+            <div className="form-group">
+              <label htmlFor="group-description">Descripción</label>
+              <textarea
+                id="group-description"
+                required
+                maxLength="260"
+                rows="3"
+                value={description}
+                onChange={e => setDescription(e.target.value)}
+                placeholder="¿Qué van a crear juntos?"
+              />
+            </div>
+            <div class="form-group">
+              <label htmlFor="group-visibility">Visibilidad</label>
+              <select id="group-visibility" defaultValue="private">
+                <option value="private">Privado · acceso por invitación</option>
+              </select>
+            </div>
+            <button className="btn btn-primary btn-block" type="submit">
+              <Icon name="plus" size={15} />
+              Crear grupo demo
             </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={pending}
-              onClick={() => {
-                onRequest(group.id);
-                onClose();
-              }}
-            >
-              {pending ? 'Solicitud enviada' : 'Solicitar acceso al grupo'}
-            </button>
-          )}
-          <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Cerrar
-          </button>
-        </div>
-      </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }
@@ -278,7 +201,7 @@ function GroupDescriptionModal({ group, users, currentUser, onClose, onOpen, onR
 function GroupWorkspace({ groupId }) {
   const {
     user, users, groups, projects, activeGroup, selectGroup,
-    decideGroupRequest, setGroupMemberRole, updateGroup, removeGroupMember,
+    decideGroupRequest, setGroupMemberRole, updateGroup, removeGroupMember, deleteGroup,
     sendInvite, lang, t
   } = useApp();
   const { openCreate } = useModals();
@@ -364,35 +287,35 @@ function GroupWorkspace({ groupId }) {
     );
   }
 
-  const handleSaveGroupInfo = (e) => {
+  const handleSaveGroupInfo = async (e) => {
     e.preventDefault();
     if (!editName.trim()) return;
     setSavingInfo(true);
-    const ok = updateGroup(group.id, { name: editName, description: editDesc });
+    const ok = await updateGroup(group.id, { name: editName, description: editDesc });
     setSavingInfo(false);
     if (ok) showToast('Información del grupo actualizada', 'success');
     else showToast('No tienes permisos para editar este grupo', 'error');
   };
 
-  const handleRequestDecision = (requestId, accepted) => {
-    const ok = decideGroupRequest(group.id, requestId, accepted);
+  const handleRequestDecision = async (requestId, accepted) => {
+    const ok = await decideGroupRequest(group.id, requestId, accepted);
     if (ok) showToast(accepted ? 'Solicitud aceptada. Nuevo miembro agregado.' : 'Solicitud rechazada.', accepted ? 'success' : 'info');
   };
 
-  const handleRoleChange = (memberId, newRole) => {
-    const ok = setGroupMemberRole(group.id, memberId, newRole);
+  const handleRoleChange = async (memberId, newRole) => {
+    const ok = await setGroupMemberRole(group.id, memberId, newRole);
     if (ok) showToast('Rol de miembro actualizado', 'success');
   };
 
-  const handleRemoveMember = (memberId, memberName) => {
+  const handleRemoveMember = async (memberId, memberName) => {
     if (!window.confirm(`¿Estás seguro de expulsar a ${memberName} del grupo?`)) return;
-    const ok = removeGroupMember(group.id, memberId);
+    const ok = await removeGroupMember(group.id, memberId);
     if (ok) showToast(`${memberName} ha sido removido del grupo`, 'info');
   };
 
-  const handleLeaveGroup = () => {
+  const handleLeaveGroup = async () => {
     if (!window.confirm(t('group.leaveConfirm'))) return;
-    const ok = removeGroupMember(group.id, user.id);
+    const ok = await removeGroupMember(group.id, user.id);
     if (ok) {
       showToast('Has salido del grupo', 'info');
       selectGroup(null);
@@ -400,32 +323,26 @@ function GroupWorkspace({ groupId }) {
     }
   };
 
-  const handleDeleteGroup = () => {
+  const handleDeleteGroup = async () => {
     if (!window.confirm(t('group.deleteConfirm'))) return;
-    const current = getGroups();
-    const idx = current.findIndex(g => g.id === group.id);
-    if (idx >= 0) {
-      current.splice(idx, 1);
-      saveGroups(current);
+    const ok = await deleteGroup(group.id);
+    if (ok) {
       showToast('Grupo eliminado', 'info');
       selectGroup(null);
       navigate('/grupos');
     }
   };
 
-  const handleInviteSubmit = (e) => {
+  const handleInviteSubmit = async (e) => {
     e.preventDefault();
     if (!inviteUsername.trim() || !inviteProjectId) return;
-    const cleanSearch = inviteUsername.trim().toLowerCase().replace(/^@/, '');
-    const targetUser = users.find(u => 
-      u.username?.toLowerCase() === cleanSearch || 
-      (u.email && u.email.toLowerCase() === cleanSearch)
-    );
+    const needle = inviteUsername.trim().replace(/^@/, '').toLowerCase();
+    const targetUser = users.find(u => u.username.toLowerCase() === needle || u.email.toLowerCase() === needle);
     if (!targetUser) {
       showToast('Usuario no encontrado', 'error');
       return;
     }
-    const res = sendInvite(inviteProjectId, targetUser.id, inviteMessage);
+    const res = await sendInvite(inviteProjectId, targetUser.id, inviteMessage);
     if (res === 'ok') {
       showToast(t('group.inviteSent'), 'success');
       setShowInviteModal(false);
@@ -721,7 +638,7 @@ function GroupWorkspace({ groupId }) {
 
           <div className="group-panel" style={{ marginBottom: '1.25rem' }}>
             <h3>{t('group.invite')}</h3>
-            <p style={{ color: 'var(--color-text-dim)', margin: '0 0 1rem' }}>Invita a alguien a un proyecto del grupo por nombre de usuario.</p>
+            <p style={{ color: 'var(--color-text-dim)', margin: '0 0 1rem' }}>Invita a alguien a un proyecto del grupo por nombre de usuario o email.</p>
             <button className="btn btn-primary btn-sm" onClick={() => setShowInviteModal(true)}>Invitar miembro</button>
           </div>
 
@@ -764,8 +681,8 @@ function GroupWorkspace({ groupId }) {
         <Modal open onClose={() => setShowInviteModal(false)} title="Invitar a miembro">
           <form onSubmit={handleInviteSubmit}>
             <div className="form-group">
-              <label>Nombre de usuario</label>
-              <input type="text" value={inviteUsername} onChange={e => setInviteUsername(e.target.value)} placeholder="@usuario" required />
+              <label>Usuario o email</label>
+              <input type="text" value={inviteUsername} onChange={e => setInviteUsername(e.target.value)} placeholder="usuario o email" required />
             </div>
             <div className="form-group">
               <label>Proyecto (opcional)</label>

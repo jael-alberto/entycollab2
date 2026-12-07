@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useModals } from '../context/ModalManager.jsx';
-import { StatusPill, ProjectBanner, Stars, SkillTags } from './common.jsx';
+import { Icon, ProjectBanner, SkillTags, Stars, StatusPill } from './common.jsx';
 import { formatDeadline } from './ProjectCard.jsx';
 import {
   getUserAvgRating, getCategoryLabel, escapeHTML
@@ -35,7 +35,7 @@ function ratingProgress(projectId, accepted, ratings) {
 // Layout estilo Steam: columna principal + sidebar sticky con el CTA.
 // ==========================================================================
 export default function ProjectDetailView({ project, onStatusChanged }) {
-  const { user, users, applications, ratings, lang, t, l10n, changeProjectStatus, handleApplication, applyToProject } = useApp();
+  const { user, users, applications, ratings, lang, t, l10n, changeProjectStatus, toggleProjectFeatured, handleApplication, applyToProject } = useApp();
   const { showToast } = useToast();
   const { openRate, openUserDetail } = useModals();
   const navigate = useNavigate();
@@ -55,21 +55,21 @@ export default function ProjectDetailView({ project, onStatusChanged }) {
   const projectFinished = project.status === 'completed' || project.status === 'closed';
   const ownerRating = owner ? getUserAvgRating(owner.id, ratings) : 0;
 
-  const onStatusChange = (newStatus) => {
-    const res = changeProjectStatus(project.id, newStatus);
+  const onStatusChange = async (newStatus) => {
+    const res = await changeProjectStatus(project.id, newStatus);
     if (res === 'pendingRatings') {
       // Falta calificar: se avisa y se abre el modal de calificación.
       showToast(t('toast.pendingRatings'), 'error');
       openRate(project.id);
       return;
     }
-    if (!res) return;
+    if (!res || typeof res === 'string') return;
     showToast(t('toast.projectUpdated', { status: t(statusLabelKey(newStatus)) }), 'success');
     if (onStatusChanged) onStatusChanged(newStatus);
   };
 
-  const onApplication = (appId, newStatus) => {
-    const name = handleApplication(appId, newStatus, project.id);
+  const onApplication = async (appId, newStatus) => {
+    const name = await handleApplication(appId, newStatus, project.id);
     if (name === 'slotsFull') {
       showToast(t('invite.slotsFull'), 'error');
       return;
@@ -83,8 +83,16 @@ export default function ProjectDetailView({ project, onStatusChanged }) {
     }
   };
 
-  const onApply = () => {
-    const res = applyToProject(project.id);
+  const onToggleFeatured = async () => {
+    if (!toggleProjectFeatured) return;
+    const res = await toggleProjectFeatured(project.id);
+    if (res) {
+      showToast(res.isFeatured ? (lang === 'en' ? 'Project featured on home page' : 'Proyecto fijado como destacado en el inicio') : (lang === 'en' ? 'Project unfeatured' : 'Proyecto retirado de destacados'), 'success');
+    }
+  };
+
+  const onApply = async () => {
+    const res = await applyToProject(project.id);
     if (res === 'alreadyApplied') {
       showToast(t('toast.alreadyApplied'), 'error');
     } else if (res === 'minRating') {
@@ -134,7 +142,7 @@ export default function ProjectDetailView({ project, onStatusChanged }) {
     ownerActions = (
       <div className="detail-owner-actions">
         <div className="detail-owner-buttons">
-          <button className="btn btn-warning btn-sm" onClick={() => openRate(project.id)}>{t('detail.rateParticipants')}</button>
+          <button className="btn btn-warning btn-sm" onClick={() => openRate(project.id)}><Icon name="star" size={14} />{t('detail.rateParticipants')}</button>
           <button className="btn btn-danger btn-sm" onClick={() => onStatusChange('completed')}>{t('detail.culminate')}</button>
         </div>
         <p className="detail-hint">
@@ -172,6 +180,9 @@ export default function ProjectDetailView({ project, onStatusChanged }) {
                       {applicant.skills.map(s => escapeHTML(s)).join(', ')}
                       {rating > 0 && <> · <Stars rating={rating} /></>}
                     </span>
+                    {(a.pitch || a.message) && (
+                      <p className="applicant-pitch">{escapeHTML(a.pitch || a.message)}</p>
+                    )}
                   </div>
                   <div className="applicant-actions">
                     <button className="btn btn-ghost btn-sm" onClick={() => openUserDetail(applicant.id, 2)}>{t('detail.viewProfile')}</button>
@@ -227,9 +238,30 @@ export default function ProjectDetailView({ project, onStatusChanged }) {
       <div className="steam-detail-head">
         <div className="steam-title-row">
           <h2>{escapeHTML(l10n(project.title))}</h2>
-          <StatusPill status={project.status} label={t(statusLabelKey(project.status))} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            {project.isFeatured && (
+              <span className="status-pill status-pill--featured" style={{ background: '#f59e0b', color: '#111', fontWeight: 600, padding: '0.2rem 0.6rem', borderRadius: '999px', fontSize: '0.75rem' }}>
+                ★ {lang === 'en' ? 'Featured' : 'Destacado'}
+              </span>
+            )}
+            <StatusPill status={project.status} label={t(statusLabelKey(project.status))} />
+          </div>
         </div>
-        <span className="project-category-badge">{getCategoryLabel(lang, project.category)}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.35rem' }}>
+          <span className="project-category-badge">{getCategoryLabel(lang, project.category)}</span>
+          {isOwner && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={onToggleFeatured}
+              style={{ fontSize: '0.78rem', padding: '0.2rem 0.5rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+              title={project.isFeatured ? 'Quitar de destacados' : 'Fijar como destacado en el inicio'}
+            >
+              <Icon name="star" size={13} />
+              <span>{project.isFeatured ? (lang === 'en' ? 'Unfeature from home' : 'Quitar de destacados') : (lang === 'en' ? 'Feature on home' : 'Fijar en inicio')}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="steam-detail-grid">
@@ -282,7 +314,7 @@ export default function ProjectDetailView({ project, onStatusChanged }) {
             <div className="steam-fact">
               <dt>{t('detail.minRatingTitle')}</dt>
               <dd>
-                <span className="min-rating-stars">{'★'.repeat(project.minRating || 1)}{'☆'.repeat(5 - (project.minRating || 1))}</span>
+                <span className="min-rating-stars"><Stars rating={project.minRating || 1} showValue={false} size={12} /></span>
               </dd>
             </div>
             <div className="steam-fact">

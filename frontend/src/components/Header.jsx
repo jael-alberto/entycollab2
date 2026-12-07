@@ -3,6 +3,7 @@ import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { Icon, GroupAvatar } from './common.jsx';
+import RegisterLink from './RegisterLink.jsx';
 import { getUserAvgRating, avatarColorClass, escapeHTML } from '../lib/helpers.js';
 
 // Agente B: navegación única compartida por LoggedHeader y PublicHeader.
@@ -52,12 +53,14 @@ export function LoggedHeader() {
   const myGroups = groups.filter(group => group.members?.some(member => member.userId === user?.id));
   const isGroupWorkspace = pathname.startsWith('/grupos/');
   const isGlobal = pathname === '/dashboard' && new URLSearchParams(search).get('view') === 'global';
-  const showSiteSwitcher = isGlobal || isGroupWorkspace;
-  const siteLabel = isGroupWorkspace && activeGroup
+  // El selector siempre está junto a la marca cuando la persona pertenece a
+  // algún grupo: así puede cambiar de contexto desde cualquier pantalla.
+  const showSiteSwitcher = myGroups.length > 0 || isGlobal || isGroupWorkspace;
+  const siteLabel = activeGroup
     ? activeGroup.name
     : isGlobal
       ? t('dash.global')
-      : 'ENTYCOLLAB';
+      : 'ENTYTEC COLLAB';
 
   const goGlobal = () => {
     selectGroup(null);
@@ -82,7 +85,7 @@ export function LoggedHeader() {
             aria-label={t('dash.backHome')}
             onClick={() => { selectGroup(null); setSiteOpen(false); }}
           >
-            <img src="/img/logo-pg.png" alt="EntyTec" className="header-logo-img" />
+            <img src="/img/collab-logo.png" alt="ENTYTEC COLLAB" className="header-logo-img" />
           </Link>
 
           {showSiteSwitcher && (
@@ -94,7 +97,7 @@ export function LoggedHeader() {
               aria-haspopup="menu"
               aria-expanded={siteOpen}
             >
-              {isGroupWorkspace && activeGroup
+              {activeGroup
                 ? <GroupAvatar group={activeGroup} size="sm" />
                 : <Icon name={isGlobal ? 'globe' : 'home'} size={16} />}
               <span className="site-switcher-label">{escapeHTML(siteLabel)}</span>
@@ -111,7 +114,7 @@ export function LoggedHeader() {
                 >
                   <Icon name="globe" size={16} />
                   <span className="site-switcher-item-name">{t('dash.global')}</span>
-                  {isGlobal && <span className="site-switcher-item-check">✓</span>}
+                  {isGlobal && <span className="site-switcher-item-check"><Icon name="check" size={13} /></span>}
                 </button>
 
                 <div className="site-switcher-sep" />
@@ -123,7 +126,7 @@ export function LoggedHeader() {
                   <p className="site-switcher-empty">{t('dash.noGroups')}</p>
                 ) : (
                   myGroups.map(group => {
-                    const isActive = isGroupWorkspace && activeGroup?.id === group.id;
+                    const isActive = activeGroup?.id === group.id;
                     return (
                       <button
                         key={group.id}
@@ -134,7 +137,7 @@ export function LoggedHeader() {
                       >
                         <GroupAvatar group={group} size="sm" />
                         <span className="site-switcher-item-name">{escapeHTML(group.name)}</span>
-                        {isActive && <span className="site-switcher-item-check">✓</span>}
+                        {isActive && <span className="site-switcher-item-check"><Icon name="check" size={13} /></span>}
                       </button>
                     );
                   })
@@ -166,7 +169,7 @@ export function LoggedHeader() {
               <UserBubbleAvatar user={user} />
               <span className="user-bubble-name">{user ? user.name.split(' ')[0] : ''}</span>
               <span className="user-bubble-rating">
-                {user ? (avg > 0 ? `★ ${avg.toFixed(1)}` : '☆ 0.0') : '☆ 0.0'}
+                {user ? (avg > 0 ? <><Icon name="star" size={12} />{avg.toFixed(1)}</> : <><Icon name="star" size={12} cls="is-empty" />0.0</>) : <><Icon name="star" size={12} cls="is-empty" />0.0</>}
               </span>
             </button>
             {menuOpen && user && (
@@ -176,7 +179,19 @@ export function LoggedHeader() {
                 <Link to="/proyectos/postulaciones" onClick={() => setMenuOpen(false)}>{t('menu.myApps')}</Link>
                 <Link to="/ajustes" onClick={() => setMenuOpen(false)}>{t('menu.settings')}</Link>
                 <hr style={{ border: 'none', borderTop: '1px solid var(--color-border)', margin: '0.5rem 0' }} />
-                <a href="#" className="user-bubble-menu-danger" onClick={e => { e.preventDefault(); setMenuOpen(false); logout(); showToast(t('toast.logout'), 'info'); }}>{t('menu.logout')}</a>
+                <a
+                  href="#"
+                  className="user-bubble-menu-danger"
+                  onClick={async (e) => {
+                    e.preventDefault();
+                    setMenuOpen(false);
+                    await logout();
+                    showToast(t('toast.logout'), 'info');
+                    navigate('/');
+                  }}
+                >
+                  {t('menu.logout')}
+                </a>
               </div>
             )}
           </div>
@@ -199,8 +214,8 @@ export function PublicHeader() {
     <header className="site-header logged-in-header">
       <div className="header-container header-compact">
         <div className="header-left">
-          <Link to="/" className="header-logo-link" aria-label="ENTYCOLLAB — inicio">
-            <img src="/img/logo-pg.png" alt="EntyTec" className="header-logo-img" />
+          <Link to="/" className="header-logo-link" aria-label="ENTYTEC COLLAB, inicio">
+            <img src="/img/collab-logo.png" alt="ENTYTEC COLLAB" className="header-logo-img" />
           </Link>
         </div>
 
@@ -208,7 +223,7 @@ export function PublicHeader() {
 
         <div className="header-right">
           <Link to="/login" className="btn btn-ghost btn-sm">Iniciar sesión</Link>
-          <Link to="/register" className="btn btn-primary btn-sm">Crear cuenta</Link>
+          <RegisterLink className="btn btn-primary btn-sm">Crear cuenta</RegisterLink>
         </div>
       </div>
     </header>
