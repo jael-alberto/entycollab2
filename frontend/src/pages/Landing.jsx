@@ -201,7 +201,6 @@ export default function Landing() {
       <section className="tcl-hero" id="inicio">
         <div className="tcl-container tcl-hero-grid">
           <div className="tcl-hero-copy">
-            <p className="tcl-eyebrow"><span className="tcl-eyebrow-square" aria-hidden="true" />PARA QUIENES NO SÓLO JUEGAN, CREAN.</p>
             <h1>Las buenas ideas necesitan <em>un equipo.</em></h1>
             <p className="tcl-hero-sub">Ese mundo que imaginas no tiene que quedarse en tu cabeza. Encuentra proyectos, conecta con talento y <b>crea videojuegos en compañía.</b></p>
             <div className="tcl-hero-ctas">
@@ -250,7 +249,6 @@ export default function Landing() {
         <div className="tcl-container">
           <div className="tcl-projects-head">
             <div>
-              <p className="tcl-eyebrow"><span className="tcl-eyebrow-square" aria-hidden="true" />ENCUENTRA TU PRÓXIMA AVENTURA</p>
               <h2>Hay un mundo esperando <em>tu talento.</em></h2>
             </div>
             <div className="tcl-projects-aside">
@@ -276,7 +274,6 @@ export default function Landing() {
             {visibleGames.map(game => <article className="tcl-game" key={game.id}>
               <div className="tcl-game-art">
                 <Cover src={game.image} alt={`Portada de ${game.title}`} label={game.cat} />
-                <span className="tcl-game-arrow" aria-hidden="true"><Icon name="arrow-up-right" size={17} /></span>
               </div>
               <div className="tcl-game-body">
                 <div className="tcl-game-head">
@@ -302,7 +299,6 @@ export default function Landing() {
       <section className="tcl-how" id="como-funciona">
         <div className="tcl-container tcl-how-grid">
           <div className="tcl-how-left">
-            <p className="tcl-eyebrow"><span className="tcl-eyebrow-square" aria-hidden="true" />DE LA IDEA AL EQUIPO</p>
             <h2>No es magia.<br /><em>Es colaboración.</em></h2>
             <div className="tcl-steps">
               {steps.map((s, i) => <button key={s.id} type="button" className={`tcl-step${i === step ? ' is-active' : ''}`} onClick={() => setStep(i)} aria-pressed={i === step}>
