@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../context/AppContext.jsx';
 import { Icon } from './common.jsx';
 import { favoriteGenreLabel } from '../lib/talent.js';
+import { gamesForGenres } from '../lib/gameCatalog.js';
 import {
   gamesForGenre,
   pruneFavoriteGames,
@@ -21,7 +22,8 @@ export default function FavoriteGamesTags({
   categories = [],
   value = {},
   onChange,
-  labelFor = favoriteGenreLabel
+  labelFor = favoriteGenreLabel,
+  showPopularCatalog = false
 }) {
   const { t, lang, users, user } = useApp();
   const [drafts, setDrafts] = useState({});
@@ -57,7 +59,8 @@ export default function FavoriteGamesTags({
         const games = gamesForGenre(currentValue, category);
         const taken = new Set(games.map(name => name.toLocaleLowerCase()));
         const full = games.length >= MAX_GAMES_PER_TYPE;
-        const top = topGamesForGenre(others, category, 2);
+        const popular = showPopularCatalog ? gamesForGenres([category]).slice(0, 5) : [];
+        const top = showPopularCatalog ? [] : topGamesForGenre(others, category, 2);
         const label = labelFor(lang, category);
         const draft = drafts[category] || '';
 
@@ -109,8 +112,29 @@ export default function FavoriteGamesTags({
             </div>
 
             <div className="favgames-top">
-              <span className="favgames-top-title">{t('games.topTitle')}</span>
-              {top.length === 0 ? (
+              <span className="favgames-top-title">{t(showPopularCatalog ? 'games.popularTitle' : 'games.topTitle')}</span>
+              {showPopularCatalog ? (
+                <ol className="favgames-top-list">
+                  {popular.map((item, index) => {
+                    const isTaken = taken.has(item.title.toLocaleLowerCase());
+                    return (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          className="favgames-top-item"
+                          disabled={full || isTaken}
+                          onClick={() => addGame(category, item.title)}
+                          title={isTaken ? t('games.alreadyAdded') : t('games.addTop', { name: item.title })}
+                        >
+                          <span className="favgames-rank">{index + 1}</span>
+                          <span className="favgames-top-name">{item.title}</span>
+                          <span className="favgames-top-count">{item.year}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : top.length === 0 ? (
                 <span className="form-hint">{t('games.topEmpty')}</span>
               ) : (
                 <ol className="favgames-top-list">
