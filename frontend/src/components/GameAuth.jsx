@@ -310,6 +310,7 @@ export default function GameAuth({ initialMode }) {
                       categories={favoriteGenres}
                       value={favoriteGames}
                       onChange={setFavoriteGames}
+                      showPopularCatalog
                     />
                   </section>
                   <label className="ga-check">
